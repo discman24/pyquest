@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PyQuest</title>
+<style>
+:root{color-scheme:light}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;font-size:18px;line-height:1.6;color:#e8e8ff;background:#0a0a2e;min-height:100vh;overflow-x:hidden;user-select:none}
+#app{max-width:100%;min-height:100vh}
+.screen{animation:fadeIn .35s ease;min-height:100vh;position:relative;overflow:hidden}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes popIn{0%{transform:scale(0)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+@keyframes slideUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes glow{0%,100%{filter:brightness(1);box-shadow:0 0 12px var(--gc,rgba(255,215,0,.3))}50%{filter:brightness(1.15);box-shadow:0 0 28px var(--gc,rgba(255,215,0,.5))}}
+@keyframes twinkle{0%,100%{opacity:.2}50%{opacity:.9}}
+@keyframes pulse{0%,100%{box-shadow:0 0 8px var(--gc,rgba(255,215,0,.2))}50%{box-shadow:0 0 24px var(--gc,rgba(255,215,0,.5))}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.stars-bg{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none}
+.star{position:absolute;background:#fff;border-radius:50%;animation:twinkle var(--d,3s) infinite var(--dl,0s)}
+.glass{background:rgba(255,255,255,.07);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.1);border-radius:18px}
+.glass-light{background:rgba(255,255,255,.12);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.15);border-radius:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:14px 30px;border:none;border-radius:14px;font-size:18px;font-weight:700;cursor:pointer;transition:all .2s;font-family:inherit;color:#fff}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.1)}.btn:active{transform:translateY(0)}
+.btn-gold{background:linear-gradient(135deg,#f0c040,#e6a817);color:#1a1a2e;box-shadow:0 4px 16px rgba(240,192,64,.3)}
+.btn-primary{background:linear-gradient(135deg,#6c5ce7,#a29bfe)}
+.btn-ghost{background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.2)}
+.btn-sm{padding:10px 20px;font-size:15px;border-radius:10px}
+.btn-full{width:100%;padding:16px}
+.btn-disabled{opacity:.35;pointer-events:none!important}
+.btn-back{display:inline-flex;align-items:center;gap:6px;padding:10px 18px;background:rgba(255,255,255,.08);border:none;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;color:#ccc;font-family:inherit;transition:background .15s}
+.btn-back:hover{background:rgba(255,255,255,.14)}
+.title-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:linear-gradient(180deg,#0f0c29,#302b63 50%,#24243e);padding:32px 20px}
+.title-logo{font-size:56px;font-weight:900;background:linear-gradient(135deg,#ffd700,#ffa502,#ffd700);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:-1px;margin-bottom:4px}
+.title-sub{font-size:19px;color:#a29bfe;margin-bottom:36px;font-weight:500}
+.title-icon{font-size:80px;margin-bottom:16px;animation:float 4s ease-in-out infinite}
+.char-screen{background:linear-gradient(180deg,#0f0c29,#1a1a4e);padding:24px 20px}
+.char-card{padding:20px;cursor:pointer;transition:all .25s;display:flex;align-items:center;gap:16px;margin-bottom:12px}
+.char-card:hover{transform:translateX(4px);background:rgba(255,255,255,.1)!important}
+.char-card.selected{border-color:rgba(255,215,0,.6)!important;box-shadow:0 0 20px rgba(255,215,0,.15)}
+.char-card.locked{opacity:.4;cursor:not-allowed}.char-card.locked:hover{transform:none;background:rgba(255,255,255,.07)!important}
+.char-avatar{font-size:44px;width:64px;height:64px;display:flex;align-items:center;justify-content:center;border-radius:50%;flex-shrink:0;border:3px solid rgba(255,255,255,.15)}
+.char-name{font-size:20px;font-weight:800;margin-bottom:2px}
+.char-desc{font-size:14px;color:#a0a0c0;line-height:1.4}
+.char-rarity{color:#ffd700;font-size:13px;letter-spacing:2px;margin-bottom:4px}
+.char-spec{font-size:13px;font-weight:700;margin-top:4px}
+.top-bar{display:flex;align-items:center;gap:10px;padding:12px 16px;margin:12px;border-radius:14px}
+.tb-char{font-size:26px}.tb-info{flex-shrink:0}
+.tb-name{font-size:14px;font-weight:700;color:#fff}.tb-ar{font-size:12px;font-weight:700;color:#ffd700}
+.xp-wrap{flex:1;min-width:0}.xp-lbl{font-size:11px;color:#888;font-weight:600;margin-bottom:2px}
+.xp-bar{height:10px;background:rgba(255,255,255,.08);border-radius:5px;overflow:hidden}
+.xp-fill{height:100%;background:linear-gradient(90deg,#ffd700,#ffa502);border-radius:5px;transition:width .6s ease}
+.tb-stars{font-size:15px;font-weight:700;color:#ffd700;flex-shrink:0}
+.map-screen{background:linear-gradient(180deg,#0a0a2e,#151545 40%,#1a1040);padding:0 0 24px}
+.map-header{display:flex;justify-content:space-between;align-items:center;padding:0 20px;margin-bottom:12px}
+.map-title{font-size:22px;font-weight:900;color:#fff}.map-pct{font-size:13px;color:#888;font-weight:700}
+.map-list{padding:0 16px}
+.map-node{display:flex;align-items:flex-start;gap:14px;margin-bottom:14px;cursor:pointer;position:relative;z-index:1}
+.map-orb{width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0;border:3px solid rgba(255,255,255,.2);box-shadow:0 0 16px var(--gc,rgba(100,100,255,.2));transition:all .25s}
+.map-orb.locked{background:#2a2a4a!important;filter:grayscale(.8);opacity:.45}
+.map-orb.available{animation:pulse 2.5s infinite}.map-orb.done{border-color:rgba(0,184,148,.5);box-shadow:0 0 16px rgba(0,184,148,.3)}
+.map-card{flex:1;padding:14px 16px;transition:all .2s}.map-card.locked{opacity:.4}
+.map-node:hover .map-card:not(.locked){background:rgba(255,255,255,.12)!important}
+.map-rname{font-size:18px;font-weight:800;margin-bottom:1px}.map-rdesc{font-size:13px;color:#888;margin-bottom:4px}
+.map-rprog{font-size:13px;font-weight:700;color:#ffd700}
+.map-conn{width:3px;height:18px;background:linear-gradient(180deg,rgba(255,215,0,.15),rgba(255,215,0,.05));margin:0 0 0 29px;border-radius:2px}
+.map-el{display:inline-block;font-size:11px;padding:2px 8px;border-radius:6px;font-weight:700;margin-left:8px;vertical-align:middle}
+.m-list{margin-top:8px;display:flex;flex-direction:column;gap:5px;animation:slideUp .25s ease}
+.m-item{display:flex;align-items:center;gap:8px;padding:11px 14px;border-radius:12px;background:rgba(255,255,255,.05);cursor:pointer;transition:all .15s;font-size:15px}
+.m-item:hover:not(.m-locked){background:rgba(255,255,255,.1);transform:translateX(4px)}
+.m-item.m-done{background:rgba(0,184,148,.1);border:1px solid rgba(0,184,148,.15)}
+.m-item.m-locked{opacity:.3;cursor:not-allowed}
+.m-icon{font-size:18px;width:24px;text-align:center;flex-shrink:0}.m-title{flex:1;font-weight:600;color:#ddd}
+.m-badge{font-size:10px;padding:3px 8px;border-radius:6px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;flex-shrink:0}
+.badge-learn{background:rgba(85,239,196,.15);color:#55efc4}.badge-choose{background:rgba(116,185,255,.15);color:#74b9ff}
+.badge-arrange{background:rgba(162,155,254,.15);color:#a29bfe}.badge-complete{background:rgba(253,203,110,.15);color:#fdcb6e}
+.badge-write{background:rgba(255,107,107,.15);color:#ff6b6b}.m-stars{font-size:13px}
+.dlg-screen{display:flex;flex-direction:column;justify-content:flex-end;min-height:100vh;padding:20px;cursor:pointer;background:linear-gradient(180deg,#0f0c29,#1a1040)}
+.dlg-scene{flex:1;display:flex;align-items:center;justify-content:center}.dlg-portrait{font-size:100px;animation:float 3s ease-in-out infinite;filter:drop-shadow(0 0 30px var(--gc,rgba(255,215,0,.3)))}
+.dlg-box{padding:20px;margin-top:auto}.dlg-name{font-size:15px;font-weight:800;color:#ffd700;margin-bottom:6px;text-transform:uppercase;letter-spacing:1px}
+.dlg-text{font-size:18px;line-height:1.7;color:#e0e0f8}
+.dlg-tap{text-align:center;margin-top:14px;font-size:13px;color:#666;animation:pulse 2s infinite}
+.dlg-dots{display:flex;gap:6px;justify-content:center;margin-top:10px}.dlg-dot{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.15)}.dlg-dot.active{background:#ffd700}
+.ch-screen{padding:16px;background:linear-gradient(180deg,#0f0c29,#1a1a3e);min-height:100vh}
+.ch-header{padding:14px 16px;margin-bottom:12px}.ch-concept{font-size:13px;color:#ffd700;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.ch-title{font-size:22px;font-weight:900;color:#fff}
+.ch-task{padding:16px;margin-bottom:14px;font-size:16px;line-height:1.6;color:#c8c8e8}
+.ch-task code{background:rgba(255,215,0,.12);color:#ffd700;padding:2px 8px;border-radius:5px;font-family:'Fira Code',Consolas,monospace;font-size:14px}
+.ch-task strong{color:#ffd700}
+.ch-question{font-size:17px;white-space:pre-wrap}.ch-opts{display:flex;flex-direction:column;gap:10px;padding:0 12px}
+.ch-opt{padding:16px 20px;border-radius:14px;cursor:pointer;transition:all .2s;font-size:17px;display:flex;align-items:center;gap:12px;border:2px solid transparent}
+.ch-opt:hover{background:rgba(255,255,255,.12)!important;transform:translateX(4px)}
+.ch-opt.correct{background:rgba(0,184,148,.2)!important;border-color:#00b894!important}
+.ch-opt.wrong{background:rgba(255,107,107,.2)!important;border-color:#ff6b6b!important;animation:shake .4s ease}
+.ch-opt-letter{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;flex-shrink:0;color:#a0a0c0}
+.ch-explain{padding:16px;margin-top:16px;border-left:4px solid #00b894;color:#b0f0d0;font-size:16px;animation:slideUp .3s ease}
+.arr-section{padding:0 12px;margin-bottom:16px}.arr-label{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;color:#888}
+.arr-placed{display:flex;flex-direction:column;gap:6px;min-height:48px;padding:12px;border-radius:14px;background:rgba(255,255,255,.04);border:2px dashed rgba(255,255,255,.08)}
+.arr-slot{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:10px;font-family:'Fira Code',Consolas,monospace;font-size:15px;cursor:pointer;transition:all .15s;animation:slideUp .2s ease}
+.arr-slot.filled{background:rgba(0,184,148,.1);border:1px solid rgba(0,184,148,.2);color:#b0f0d0}
+.arr-slot.filled:hover{background:rgba(255,107,107,.15);border-color:rgba(255,107,107,.3)}
+.arr-slot-num{width:24px;height:24px;border-radius:50%;background:rgba(0,184,148,.2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0;font-family:system-ui}
+.arr-empty{padding:12px;text-align:center;color:#555;font-size:14px;border:1px dashed rgba(255,255,255,.06);border-radius:10px}
+.arr-pool{display:flex;flex-direction:column;gap:6px}
+.arr-line{display:flex;align-items:center;gap:10px;padding:14px 16px;border-radius:12px;background:rgba(162,155,254,.1);border:2px solid rgba(162,155,254,.15);font-family:'Fira Code',Consolas,monospace;font-size:15px;cursor:pointer;transition:all .2s;color:#c8b8ff;width:100%;text-align:left;font-weight:400}
+.arr-line:hover{background:rgba(162,155,254,.2);transform:translateX(4px)}
+.cmp-code{padding:18px;margin:0 12px 14px;border-radius:14px;background:rgba(30,30,50,.8);font-family:'Fira Code',Consolas,monospace;font-size:16px;line-height:2;color:#cdd6f4;white-space:pre-wrap}
+.cmp-blank{display:inline-block;min-width:80px;padding:4px 10px;background:rgba(255,215,0,.1);border:2px solid rgba(255,215,0,.3);border-radius:8px;font-family:inherit;font-size:inherit;color:#ffd700;outline:none;text-align:center;transition:border-color .2s}
+.cmp-blank:focus{border-color:#ffd700;background:rgba(255,215,0,.15)}
+.cmp-blank.correct{border-color:#00b894!important;background:rgba(0,184,148,.15)!important;color:#55efc4!important}
+.cmp-blank.wrong{border-color:#ff6b6b!important;background:rgba(255,107,107,.15)!important;color:#ff6b6b!important}
+.editor-wrap{border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.4);margin:0 12px 12px}
+.editor-bar{background:#12121f;padding:10px 16px;display:flex;justify-content:space-between;align-items:center}
+.editor-file{color:#666;font-size:13px;font-family:monospace}.editor-lang{color:#ffd700;font-size:11px;font-family:monospace;background:rgba(255,215,0,.08);padding:3px 10px;border-radius:6px}
+.code-editor{width:100%;min-height:200px;padding:18px;background:#1a1a2e;color:#cdd6f4;font-family:'Fira Code','Cascadia Code',Consolas,monospace;font-size:16px;line-height:1.7;border:none;outline:none;resize:vertical;tab-size:4;-moz-tab-size:4}
+.code-editor::placeholder{color:#333355}
+.actions-row{display:flex;gap:8px;padding:0 12px;margin-bottom:10px}.actions-row .btn:first-child{flex:1}
+.hint-box{background:rgba(253,203,110,.08);border-left:4px solid #fdcb6e;border-radius:0 12px 12px 0;padding:14px 16px;margin:0 12px 8px;font-size:15px;color:#f0d890;animation:slideUp .2s ease}
+.hint-box strong{color:#ffd700}
+.output-panel{margin:0 12px 10px;padding:14px 16px;border-radius:14px}.out-label{font-size:12px;color:#666;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.out-msg{font-family:monospace;font-size:14px;padding:10px 12px;border-radius:10px;margin-bottom:4px;line-height:1.5;background:rgba(255,255,255,.03)}
+.out-pass{color:#55efc4;border-left:3px solid #00b894}.out-fail{color:#ff7675;border-left:3px solid #ff6b6b}
+.kbd-hint{font-size:11px;color:#555;text-align:center;margin:0 12px 12px}
+kbd{background:rgba(255,255,255,.06);padding:2px 7px;border-radius:4px;font-size:11px;font-family:monospace;border:1px solid rgba(255,255,255,.08)}
+.result-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px 24px}
+.result-screen.success{background:linear-gradient(135deg,#0f3d2e,#0a2a4e)}
+.result-icon{font-size:72px;animation:popIn .5s ease}.result-stars{font-size:44px;margin:16px 0;animation:popIn .5s ease .1s both}
+.result-xp{font-size:26px;font-weight:800;color:#ffd700;animation:slideUp .4s ease .2s both}
+.result-msg{font-size:18px;color:#a0c0d0;margin:8px 0 32px;max-width:360px;line-height:1.6;animation:slideUp .4s ease .3s both}
+.unlock-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:radial-gradient(ellipse at center,#2a1a5e,#0a0a2e 70%);padding:32px}
+.unlock-flash{font-size:100px;animation:popIn .6s ease;filter:drop-shadow(0 0 40px var(--gc,rgba(255,215,0,.5)))}
+.unlock-rarity{font-size:20px;color:#ffd700;letter-spacing:4px;margin:12px 0;animation:slideUp .4s ease .2s both}
+.unlock-name{font-size:32px;font-weight:900;animation:slideUp .4s ease .3s both}
+.unlock-label{font-size:16px;color:#a29bfe;margin-top:8px;animation:slideUp .4s ease .4s both}
+.profile-screen{background:linear-gradient(180deg,#0f0c29,#1a1a4e);padding:20px;min-height:100vh}
+.prof-label{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#666;margin-bottom:8px}
+.prof-ar{font-size:48px;font-weight:900;color:#ffd700;text-align:center;margin:8px 0}
+.el-grid{display:flex;flex-wrap:wrap;gap:8px}.el-chip{padding:8px 14px;border-radius:10px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px}
+.char-mini{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;margin-bottom:6px}
+.char-mini-emoji{font-size:28px}.char-mini-name{font-weight:700;font-size:15px}.char-mini-rarity{font-size:11px;color:#ffd700;letter-spacing:1px}
+.victory-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:radial-gradient(ellipse at center,#3a2a1a,#1a1000 60%,#0a0a2e);padding:32px;min-height:100vh}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:3px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const EL={
+  pyro:{e:'🔥',n:'Pyro',c:'#ff6b6b',d:'Output & Variables'},
+  hydro:{e:'💧',n:'Hydro',c:'#74b9ff',d:'Strings & Text'},
+  electro:{e:'⚡',n:'Electro',c:'#a29bfe',d:'Math & Numbers'},
+  dendro:{e:'🌿',n:'Dendro',c:'#55efc4',d:'Logic & Decisions'},
+  cryo:{e:'❄️',n:'Cryo',c:'#81ecec',d:'Loops & Repetition'},
+  geo:{e:'🪨',n:'Geo',c:'#fdcb6e',d:'Lists & Data'},
+  anemo:{e:'🌪️',n:'Anemo',c:'#fd79a8',d:'Functions & Flow'}
+};
+const CHARS=[
+  {id:'pixel',name:'Pixel',emoji:'🤖',desc:'A friendly robot who loves clean code and helping new coders.',spec:'Logic & Decisions',el:'dendro',rarity:3,unlock:0},
+  {id:'nova',name:'Nova',emoji:'🔬',desc:'A curious scientist who turns every problem into an experiment.',spec:'Math & Numbers',el:'electro',rarity:3,unlock:0},
+  {id:'blaze',name:'Blaze',emoji:'🔥',desc:'An energetic explorer who charges into every challenge head-first.',spec:'Loops & Data',el:'cryo',rarity:3,unlock:0},
+  {id:'luna',name:'Luna',emoji:'🌙',desc:'A mysterious moon mage who speaks in riddles and loves strings.',spec:'Strings & Text',el:'hydro',rarity:4,unlock:4},
+  {id:'kai',name:'Kai',emoji:'⚔️',desc:'A disciplined warrior who believes coding is a martial art.',spec:'All Elements',el:'pyro',rarity:4,unlock:6},
+  {id:'sage',name:'Sage',emoji:'🧙',desc:'An ancient wizard who has mastered every element of Python.',spec:'Master of All',el:'pyro',rarity:5,unlock:8},
+  {id:'coral',name:'Coral',emoji:'🐚',desc:'A gentle sea spirit who turns data into beautiful patterns.',spec:'Lists & Data',el:'geo',rarity:4,unlock:10},
+  {id:'aria',name:'Aria',emoji:'🎵',desc:'A musical prodigy who orchestrates functions like symphonies.',spec:'Functions & Flow',el:'anemo',rarity:5,unlock:14}
+];
+const REGIONS=[
+  {id:'starter',name:'Starter Village',emoji:'🏠',desc:'Where every coder begins',el:'pyro',ar:1},
+  {id:'strings',name:'String Shore',emoji:'🏖️',desc:'Master the art of text',el:'hydro',ar:2},
+  {id:'math',name:'Math Mountains',emoji:'⛰️',desc:'Conquer calculations',el:'electro',ar:4},
+  {id:'logic',name:'Logic Labyrinth',emoji:'🧩',desc:'Navigate decisions',el:'dendro',ar:5},
+  {id:'loops',name:'Loop Lagoon',emoji:'🌀',desc:'Harness repetition',el:'cryo',ar:7},
+  {id:'boss1',name:'Boss Tower',emoji:'👑',desc:'Prove your skills',el:null,ar:8},
+  {id:'data',name:'Data Docks',emoji:'📦',desc:'Organize collections',el:'geo',ar:9},
+  {id:'functions',name:'Function Fortress',emoji:'🏰',desc:'Build reusable power',el:'anemo',ar:11},
+  {id:'crystal',name:'Crystal Caverns',emoji:'💎',desc:'Key-value treasures',el:'geo',ar:13},
+  {id:'grand',name:'Grand Tower',emoji:'🏆',desc:'The ultimate challenge',el:null,ar:15}
+];
+const MS=[
+  // ===== STARTER VILLAGE =====
+  {id:'m1',r:'starter',title:'Welcome!',type:'learn',el:'pyro',concept:'What is Python?',
+   dlg:[{c:'pixel',t:"Hey there! I'm Pixel, your coding buddy! 🤖"},{c:'pixel',t:"Welcome to PyQuest! Here we learn Python — a super popular programming language."},{c:'pixel',t:"People use Python to build games, websites, robots, and AI!"},{c:'pixel',t:"Each region teaches a new power. Master them all to become a Python hero! 🚀"}],xp:50},
+  {id:'m2',r:'starter',title:'Print Power',type:'choose',el:'pyro',concept:'print()',
+   dlg:[{c:'pixel',t:"Your first spell is print() — it shows text on the screen!"}],
+   q:'What does print("Hello") do in Python?',
+   opts:[{t:"Shows the word Hello on screen",ok:true},{t:"Prints Hello on paper",ok:false},{t:"Deletes the word Hello",ok:false},{t:"Saves Hello to a file",ok:false}],
+   explain:'print() displays whatever is inside the parentheses! It\'s how your program talks to you.',xp:75},
+  {id:'m3',r:'starter',title:'Say Hello',type:'complete',el:'pyro',concept:'Your First Code',
+   dlg:[{c:'pixel',t:"Time to write your first code! Fill in the blank to say hello."}],
+   task:'Fill in the blank to print a greeting:',code:'print("⬜")',
+   blanks:[{id:0,ph:'type greeting here',check:/Hello|hello|Hi|hi|Hey|hey/,hint:'Type a greeting like Hello or Hi'}],xp:100},
+  {id:'m4',r:'starter',title:'Name Tag',type:'write',el:'pyro',concept:'Variables',
+   dlg:[{c:'pixel',t:"Variables are like boxes with labels. Put stuff inside and use the label to find it!"},{c:'pixel',t:"Let's create a variable to store your hero's name."}],
+   task:'Create a variable called <code>hero</code> with a name in quotes, then <code>print(hero)</code>.',
+   starter:'# Create your hero variable\nhero = \n\n# Print it\n',
+   hints:['A variable stores data: hero = "YourName"','Put the name in quotes: hero = "Pixel"','Then use: print(hero)'],
+   checks:[{p:/hero\s*=\s*['"]/,m:'Set hero to a name in quotes'},{p:/print\s*\(\s*hero\s*\)/,m:'Print the hero variable'}],xp:150},
+  // ===== STRING SHORE =====
+  {id:'m5',r:'strings',title:'Text World',type:'learn',el:'hydro',concept:'What are Strings?',
+   dlg:[{c:'blaze',t:"Welcome to String Shore! 🏖️ Strings are just text — words, sentences, anything in quotes!"},{c:'blaze',t:'In Python, you write strings with quotes: "Hello" or \'Hello\' — both work!'},{c:'blaze',t:"You can join strings together, slice them up, and do all sorts of cool tricks!"},{c:'blaze',t:"Let's explore the world of text! 📝"}],xp:50},
+  {id:'m6',r:'strings',title:'String Spotter',type:'choose',el:'hydro',concept:'Valid Strings',
+   dlg:[{c:'blaze',t:"Not everything is a valid string. Can you spot the real one?"}],
+   q:'Which of these is a correct Python string?',
+   opts:[{t:'"I love Python!"',ok:true},{t:'"Hello World',ok:false},{t:'I love Python!',ok:false},{t:'print("Hello"',ok:false}],
+   explain:'Strings need matching quotes on both sides! "I love Python!" has both opening and closing quote marks.',xp:75},
+  {id:'m7',r:'strings',title:'Message Builder',type:'arrange',el:'hydro',concept:'String Steps',
+   dlg:[{c:'blaze',t:"To build a message, do things in the right order!"}],
+   task:'Put these lines in order to create and show a greeting:',
+   lines:[{id:0,text:'name = "Captain"',order:0},{id:1,text:'greeting = "Ahoy, " + name',order:1},{id:2,text:'print(greeting)',order:2}],xp:100},
+  {id:'m8',r:'strings',title:'String Splicer',type:'write',el:'hydro',concept:'f-strings',
+   dlg:[{c:'blaze',t:"f-strings are super cool! Put variables right inside text using curly braces {like_this}!"}],
+   task:'Create <code>ship</code> and <code>cargo</code> variables. Use an <strong>f-string</strong> to print: "The [ship] carries [cargo]"',
+   starter:'ship = "Black Pearl"\ncargo = "treasure"\n\n# Use an f-string below\n',
+   hints:['f-strings start with f before the quote: f"text"','Put variables in curly braces: f"The {ship}"','Full: print(f"The {ship} carries {cargo}")'],
+   checks:[{p:/f['"].*\{ship\}.*\{cargo\}/,m:'Use an f-string with {ship} and {cargo}'},{p:/print\s*\(/,m:'Print the result'}],xp:150},
+  // ===== MATH MOUNTAINS =====
+  {id:'m9',r:'math',title:'Number Power',type:'learn',el:'electro',concept:'Math in Python',
+   dlg:[{c:'nova',t:"Welcome to Math Mountains! ⛰️ Python is amazing at math!"},{c:'nova',t:"It can add (+), subtract (-), multiply (*), divide (/), and even do powers (**)!"},{c:'nova',t:"There's also % (modulo) — it gives the remainder. 7 % 3 = 1!"},{c:'nova',t:"Let's crunch some numbers! 🔢"}],xp:50},
+  {id:'m10',r:'math',title:'Quick Math',type:'choose',el:'electro',concept:'Operators',
+   dlg:[{c:'nova',t:"Test your math skills! Think carefully."}],
+   q:'What does 17 % 5 equal in Python?',
+   opts:[{t:"2 (the remainder of 17 ÷ 5)",ok:true},{t:"3.4 (17 divided by 5)",ok:false},{t:"85 (17 times 5)",ok:false},{t:"12 (17 minus 5)",ok:false}],
+   explain:'% gives the remainder! 17 ÷ 5 = 3 with remainder 2, so 17 % 5 = 2.',xp:75},
+  {id:'m11',r:'math',title:'Fix the Math',type:'complete',el:'electro',concept:'Operators',
+   dlg:[{c:'nova',t:"Someone used the wrong symbols! Fill in the correct operators."}],
+   task:'Fill in the correct operator for each line:',
+   code:'result1 = 10 ⬜ 5    # should equal 15\nresult2 = 20 ⬜ 4    # should equal 5',
+   blanks:[{id:0,ph:'+,-,*,/',check:/^\s*\+\s*$/,hint:'What makes 10 ? 5 = 15?'},{id:1,ph:'+,-,*,/',check:/^\s*\/\s*$/,hint:'What makes 20 ? 4 = 5?'}],xp:100},
+  {id:'m12',r:'math',title:'Calculator',type:'write',el:'electro',concept:'Math Expressions',
+   dlg:[{c:'nova',t:"Build a calculator! Solve three challenges."}],
+   task:'Print: <strong>(1)</strong> 42 + 58, <strong>(2)</strong> 144 / 12, <strong>(3)</strong> 2 ** 10',
+   starter:'# Calculate and print each\n\n# 1. Add 42 and 58\n\n# 2. Divide 144 by 12\n\n# 3. Two to the power of ten\n',
+   hints:['print(42 + 58)','Division: /, Power: **','print(2 ** 10) gives 1024'],
+   checks:[{p:/42\s*\+\s*58/,m:'Calculate 42 + 58'},{p:/144\s*\/\s*12/,m:'Calculate 144 / 12'},{p:/2\s*\*\*\s*10/,m:'Use ** for power'},{p:/print/,m:'Print results'}],xp:150},
+  // ===== LOGIC LABYRINTH =====
+  {id:'m13',r:'logic',title:'Decisions',type:'learn',el:'dendro',concept:'if / else',
+   dlg:[{c:'pixel',t:"Welcome to the Logic Labyrinth! 🧩 This is where Python makes decisions!"},{c:'pixel',t:"if something is True, Python does one thing. else, it does something different!"},{c:'pixel',t:"Like a fork in the road — check a condition and pick a path."},{c:'pixel',t:"Master this and you control the flow of any program! 🧠"}],xp:50},
+  {id:'m14',r:'logic',title:'Path Finder',type:'choose',el:'dendro',concept:'Reading if/else',
+   dlg:[{c:'pixel',t:"Read this code carefully!"}],
+   q:'x = 10\nif x > 5:\n    print("Big")\nelse:\n    print("Small")\n\nWhat gets printed?',
+   opts:[{t:'"Big" — because 10 is greater than 5',ok:true},{t:'"Small" — because 10 is less than 5',ok:false},{t:'Both "Big" and "Small"',ok:false},{t:'Nothing',ok:false}],
+   explain:'Since x is 10 and 10 > 5 is True, Python runs the if block and prints "Big"!',xp:75},
+  {id:'m15',r:'logic',title:'Logic Order',type:'arrange',el:'dendro',concept:'if / elif / else',
+   dlg:[{c:'pixel',t:"An if/elif/else must be in the right order!"}],
+   task:'Arrange to check a score and print the right message:',
+   lines:[{id:0,text:'if score > 90:',order:0},{id:1,text:'    print("Amazing!")',order:1},{id:2,text:'elif score > 50:',order:2},{id:3,text:'    print("Good job!")',order:3},{id:4,text:'else:',order:4},{id:5,text:'    print("Keep trying!")',order:5}],xp:100},
+  {id:'m16',r:'logic',title:'The Gate',type:'write',el:'dendro',concept:'Writing if/else',
+   dlg:[{c:'pixel',t:"Write the logic to check the number!"}],
+   task:'Write <code>if/else</code>: print "Positive" when number > 0, else "Negative".',
+   starter:'number = -7\n\n# Write your if/else below\n',
+   hints:['if number > 0:','Then: else:','if number > 0:\\n    print("Positive")\\nelse:\\n    print("Negative")'],
+   checks:[{p:/if\s+.*number/,m:'Write if checking number'},{p:/else\s*:/,m:'Include else'},{p:/print/,m:'Print for each case'}],xp:150},
+  // ===== LOOP LAGOON =====
+  {id:'m17',r:'loops',title:'Repeat After Me',type:'learn',el:'cryo',concept:'What are Loops?',
+   dlg:[{c:'blaze',t:"Welcome to Loop Lagoon! 🌀 Loops repeat code over and over!"},{c:'blaze',t:"A for loop goes through a list one item at a time. A while loop keeps going until a condition is False."},{c:'blaze',t:"Printing your name 100 times? With a loop, that's just 2 lines!"},{c:'blaze',t:"Loops are super powerful. Let's spin! 🔄"}],xp:50},
+  {id:'m18',r:'loops',title:'Loop Count',type:'choose',el:'cryo',concept:'Loop Behavior',
+   dlg:[{c:'blaze',t:"How many times does this loop run?"}],
+   q:'for i in range(5):\n    print(i)\n\nHow many numbers get printed?',
+   opts:[{t:"5 numbers (0, 1, 2, 3, 4)",ok:true},{t:"6 numbers (0 through 5)",ok:false},{t:"5 numbers (1 through 5)",ok:false},{t:"4 numbers (1 through 4)",ok:false}],
+   explain:'range(5) gives 0 up to (but NOT including) 5. So: 0, 1, 2, 3, 4 — five numbers!',xp:75},
+  {id:'m19',r:'loops',title:'Loop Builder',type:'arrange',el:'cryo',concept:'Building a Loop',
+   dlg:[{c:'blaze',t:"Build a loop that prints every animal!"}],
+   task:'Arrange to loop through a list and print each item:',
+   lines:[{id:0,text:'animals = ["cat", "dog", "fish"]',order:0},{id:1,text:'for pet in animals:',order:1},{id:2,text:'    print(pet)',order:2}],xp:100},
+  {id:'m20',r:'loops',title:'The Whirlpool',type:'write',el:'cryo',concept:'while Loops',
+   dlg:[{c:'blaze',t:"Count down and escape the whirlpool!"}],
+   task:'Use <code>while</code> to count from 5 to 1, printing each. Then print "Liftoff!"',
+   starter:'count = 5\n\n# Write your while loop\n',
+   hints:['while count > 0:','print(count) then count -= 1','After loop: print("Liftoff!")'],
+   checks:[{p:/while\s+count\s*>/,m:'Use while with condition'},{p:/print\s*\(\s*count\s*\)/,m:'Print count'},{p:/count\s*-=\s*1|count\s*=\s*count\s*-\s*1/,m:'Decrease count'},{p:/Liftoff/,m:'Print Liftoff'}],xp:150},
+  // ===== BOSS TOWER 1 =====
+  {id:'m21',r:'boss1',title:'The Trial',type:'write',el:null,concept:'All Elements So Far',
+   dlg:[{c:'pixel',t:"This is the first Boss Trial! Combine everything you've learned."},{c:'nova',t:"Variables, strings, math, logic, and loops — all in one!"},{c:'blaze',t:"You've got this! 💪"}],
+   task:'Write a function <code>analyze(numbers)</code> that loops through a list, calculates the <strong>average</strong>, and <strong>returns</strong> it.',
+   starter:'scores = [85, 92, 78, 95, 88]\n\n# Define analyze\n\n\nresult = analyze(scores)\nprint(result)',
+   hints:['def analyze(numbers):','total = 0, for n in numbers: total += n, return total / len(numbers)','Or: return sum(numbers) / len(numbers)'],
+   checks:[{p:/def\s+analyze\s*\(/,m:'Define analyze'},{p:/return/,m:'Return average'},{p:/len\s*\(/,m:'Use len()'},{p:/\//,m:'Divide for average'}],xp:250},
+  // ===== DATA DOCKS =====
+  {id:'m22',r:'data',title:'Collections',type:'learn',el:'geo',concept:'What are Lists?',
+   dlg:[{c:'coral',t:"Welcome to Data Docks! 📦 Lists are like treasure chests that hold many items!"},{c:'coral',t:'Make a list with square brackets: ["apple", "banana", "cherry"]'},{c:'coral',t:"Each item has a position number starting from 0. First = [0], second = [1]!"},{c:'coral',t:"Let's organize some data! 🗃️"}],xp:50},
+  {id:'m23',r:'data',title:'List Spotter',type:'choose',el:'geo',concept:'Valid Lists',
+   dlg:[{c:'coral',t:"Can you spot the real list?"}],
+   q:'Which is a correct Python list?',
+   opts:[{t:'fruits = ["apple", "banana", "cherry"]',ok:true},{t:'fruits = ("apple", "banana", "cherry")',ok:false},{t:'fruits = "apple", "banana", "cherry"',ok:false},{t:'fruits = [apple, banana, cherry]',ok:false}],
+   explain:'Lists use square brackets [] with items separated by commas. Text items need quotes!',xp:75},
+  {id:'m24',r:'data',title:'List Builder',type:'arrange',el:'geo',concept:'List Operations',
+   dlg:[{c:'coral',t:"Build and grow a list in the right steps!"}],
+   task:'Create a list, add an item, then print it:',
+   lines:[{id:0,text:'colors = ["red", "blue"]',order:0},{id:1,text:'colors.append("green")',order:1},{id:2,text:'print(colors)',order:2}],xp:100},
+  {id:'m25',r:'data',title:'Treasure Access',type:'complete',el:'geo',concept:'List Indexing',
+   dlg:[{c:'coral',t:"Each item has an index. First item = index 0!"}],
+   task:'Fill in the index numbers:',
+   code:'pets = ["cat", "dog", "fish", "bird"]\nfirst = pets[⬜]    # get "cat"\nthird = pets[⬜]    # get "fish"',
+   blanks:[{id:0,ph:'index',check:/^\s*0\s*$/,hint:'First item = index 0'},{id:1,ph:'index',check:/^\s*2\s*$/,hint:'"fish" is third — index 2 (counting from 0)'}],xp:100},
+  {id:'m26',r:'data',title:'Inventory Manager',type:'write',el:'geo',concept:'List Methods',
+   dlg:[{c:'coral',t:"Use list powers! Create, add, and measure!"}],
+   task:'Create <code>snacks</code> with 3 items. <code>.append("cookies")</code>. Print list and <code>len(snacks)</code>.',
+   starter:'# Create your snacks list\nsnacks = \n\n# Add "cookies"\n\n# Print list and length\n',
+   hints:['snacks = ["chips", "fruit", "candy"]','snacks.append("cookies")','print(snacks) and print(len(snacks))'],
+   checks:[{p:/snacks\s*=\s*\[.+,.+,.+\]/,m:'Create snacks with 3+ items'},{p:/\.append\s*\(\s*['"]cookies['"]\s*\)/,m:'Use .append("cookies")'},{p:/len\s*\(\s*snacks\s*\)/,m:'Use len(snacks)'},{p:/print/,m:'Print results'}],xp:150},
+  // ===== FUNCTION FORTRESS =====
+  {id:'m27',r:'functions',title:'Reusable Spells',type:'learn',el:'anemo',concept:'What are Functions?',
+   dlg:[{c:'aria',t:"Welcome to Function Fortress! 🏰 Functions are spells you write once and cast forever!"},{c:'aria',t:"Create a function with 'def', give it a name, and write instructions inside."},{c:'aria',t:"Functions can take inputs (parameters) and give back results (return values)."},{c:'aria',t:"Master functions and code like a wizard! ✨"}],xp:50},
+  {id:'m28',r:'functions',title:'Function Reader',type:'choose',el:'anemo',concept:'Understanding Functions',
+   dlg:[{c:'aria',t:"Read this function and figure out what it gives back!"}],
+   q:'def double(n):\n    return n * 2\n\nresult = double(5)\nprint(result)\n\nWhat gets printed?',
+   opts:[{t:"10 — because 5 × 2 = 10",ok:true},{t:"5 — the original number",ok:false},{t:"double(5) — the function call",ok:false},{t:"Nothing",ok:false}],
+   explain:'double(5) passes 5 as n, returns 5 * 2 = 10. The result is stored and printed!',xp:75},
+  {id:'m29',r:'functions',title:'Function Flow',type:'arrange',el:'anemo',concept:'Function Structure',
+   dlg:[{c:'aria',t:"Define a function, then call it. Order matters!"}],
+   task:'Arrange to define a function and use it:',
+   lines:[{id:0,text:'def greet(name):',order:0},{id:1,text:'    return "Hello, " + name',order:1},{id:2,text:'message = greet("Aria")',order:2},{id:3,text:'print(message)',order:3}],xp:100},
+  {id:'m30',r:'functions',title:'Spell Completer',type:'complete',el:'anemo',concept:'Return Values',
+   dlg:[{c:'aria',t:"This function is almost done! Fill in the missing keyword."}],
+   task:'Fill in the blank to make the function work:',
+   code:'def add(a, b):\n    ⬜ a + b\n\nresult = add(10, 5)\nprint(result)    # prints 15',
+   blanks:[{id:0,ph:'keyword',check:/^\s*return\s*$/,hint:'What keyword sends a value back from a function?'}],xp:100},
+  {id:'m31',r:'functions',title:'Spell Crafter',type:'write',el:'anemo',concept:'Writing Functions',
+   dlg:[{c:'aria',t:"Craft your own function spell!"}],
+   task:'Define <code>greet(name)</code> that prints "Hello, [name]!". Call it <strong>twice</strong> with different names.',
+   starter:'# Define the greet function\n\n\n# Call it twice\n',
+   hints:['def greet(name):','Inside: print(f"Hello, {name}!")','greet("Alice") then greet("Bob")'],
+   checks:[{p:/def\s+greet\s*\(\s*name\s*\)\s*:/,m:'Define: def greet(name):'},{p:/print\s*\(/,m:'Print inside function'},{p:/greet\s*\(\s*['"].*['"]\s*\)[\s\S]*greet\s*\(\s*['"].*['"]\s*\)/,m:'Call greet() twice'}],xp:150},
+  // ===== CRYSTAL CAVERNS =====
+  {id:'m32',r:'crystal',title:'Hidden Chambers',type:'learn',el:'geo',concept:'What are Dictionaries?',
+   dlg:[{c:'pixel',t:"Welcome to Crystal Caverns! 💎 Dictionaries store key-value pairs!"},{c:'pixel',t:"Like a real dictionary — look up a word (key) to find its meaning (value)."},{c:'pixel',t:'In Python: hero = {"name": "Pixel", "level": 10, "hp": 100}'},{c:'pixel',t:'Access values by key: hero["name"] gives "Pixel". Powerful stuff!'}],xp:50},
+  {id:'m33',r:'crystal',title:'Key Finder',type:'choose',el:'geo',concept:'Accessing Dicts',
+   dlg:[{c:'pixel',t:"How do you get a value from a dictionary?"}],
+   q:'pet = {"name": "Spark", "type": "fox"}\n\nHow do you get the pet\'s name?',
+   opts:[{t:'pet["name"] — use the key in brackets',ok:true},{t:'pet[0] — use index 0',ok:false},{t:'pet.name() — call as method',ok:false},{t:'name.pet — reverse notation',ok:false}],
+   explain:'Dictionaries use keys, not index numbers! pet["name"] returns "Spark".',xp:75},
+  {id:'m34',r:'crystal',title:'Chamber Builder',type:'arrange',el:'geo',concept:'Dict Operations',
+   dlg:[{c:'pixel',t:"Build a dictionary step by step!"}],
+   task:'Create a character dict and display it:',
+   lines:[{id:0,text:'hero = {"name": "Nova", "hp": 100}',order:0},{id:1,text:'hero["weapon"] = "staff"',order:1},{id:2,text:'print(hero["name"])',order:2}],xp:100},
+  {id:'m35',r:'crystal',title:'Crystal Code',type:'complete',el:'geo',concept:'Dict Syntax',
+   dlg:[{c:'pixel',t:"Fill in the key names!"}],
+   task:'Complete the dictionary:',
+   code:'score = {⬜: 95, ⬜: 88}\nprint(score["math"])     # 95\nprint(score["science"])  # 88',
+   blanks:[{id:0,ph:'key',check:/^\s*['"]math['"]\s*$/,hint:'What key gives 95?'},{id:1,ph:'key',check:/^\s*['"]science['"]\s*$/,hint:'What key gives 88?'}],xp:100},
+  {id:'m36',r:'crystal',title:'The Map Room',type:'write',el:'geo',concept:'Using Dictionaries',
+   dlg:[{c:'pixel',t:"Create a character profile with a dictionary!"}],
+   task:'Create dict <code>hero</code> with "name", "level", "hp" keys. Print <code>hero["name"]</code>.',
+   starter:'# Create hero dictionary\nhero = \n\n# Print hero name\n',
+   hints:['hero = {"name": "Pixel", "level": 10, "hp": 100}','Access: hero["name"]','print(hero["name"])'],
+   checks:[{p:/hero\s*=\s*\{/,m:'Create hero with {}'},{p:/['"]name['"]\s*:/,m:'Include "name" key'},{p:/['"]level['"]\s*:/,m:'Include "level" key'},{p:/hero\s*\[\s*['"]name['"]\s*\]/,m:'Access hero["name"]'}],xp:150},
+  // ===== GRAND TOWER =====
+  {id:'m37',r:'grand',title:'Text Powers',type:'complete',el:'hydro',concept:'String Methods',
+   dlg:[{c:'blaze',t:"Strings have built-in powers! .upper() = ALL CAPS, .lower() = lowercase!"}],
+   task:'Fill in the string method:',
+   code:'name = "pyquest"\nbig = name.⬜()     # makes "PYQUEST"\nprint(big)',
+   blanks:[{id:0,ph:'method',check:/^\s*upper\s*$/,hint:'.upper() converts to ALL CAPITALS'}],xp:100},
+  {id:'m38',r:'grand',title:'Greeting Card',type:'write',el:'anemo',concept:'Functions + Strings',
+   dlg:[{c:'aria',t:"Combine functions and f-strings to make greeting cards!"}],
+   task:'Define <code>card(name, age)</code> that <strong>returns</strong> f"Happy birthday {name}! You are {age} years old!" Then print it.',
+   starter:'# Define the card function\n\n\n# Call and print\nprint(card("Luna", 12))',
+   hints:['def card(name, age):','return f"Happy birthday {name}! You are {age} years old!"','Use {name} and {age} in f-string'],
+   checks:[{p:/def\s+card\s*\(/,m:'Define card function'},{p:/return\s+f['"]/,m:'Return an f-string'},{p:/\{name\}/,m:'Include {name}'},{p:/\{age\}/,m:'Include {age}'}],xp:150},
+  {id:'m39',r:'grand',title:'Score Tracker',type:'write',el:'cryo',concept:'Lists + Loops + Functions',
+   dlg:[{c:'nova',t:"Build a score tracker! Lists, loops, and functions — all in one!"}],
+   task:'Define <code>highest(scores)</code> that finds the biggest number and returns it.',
+   starter:'scores = [72, 95, 88, 64, 91]\n\n# Define highest\n\n\nprint(highest(scores))',
+   hints:['def highest(scores): then best = scores[0]','for s in scores: if s > best: best = s','Or shortcut: return max(scores)'],
+   checks:[{p:/def\s+highest\s*\(/,m:'Define highest function'},{p:/for\s+\w+\s+in|max\s*\(/,m:'Use loop or max()'},{p:/return/,m:'Return the value'},{p:/highest\s*\(\s*scores\s*\)/,m:'Call highest(scores)'}],xp:150},
+  {id:'m40',r:'grand',title:'The Grand Trial',type:'write',el:null,concept:'ALL Elements Combined',
+   dlg:[{c:'pixel',t:"The Grand Trial — the ULTIMATE test!"},{c:'nova',t:"Variables, strings, math, logic, loops, lists, dicts, functions — everything!"},{c:'blaze',t:"Show the world what a PyQuest hero can do! 🏆"},{c:'aria',t:"We believe in you! ✨"}],
+   task:'Write <code>report(students)</code> that takes a list of {"name":..., "score":...} dicts, loops through, and returns the name of the highest scorer.',
+   starter:'students = [\n    {"name": "Alice", "score": 85},\n    {"name": "Bob", "score": 92},\n    {"name": "Carol", "score": 78}\n]\n\n# Define report\n\n\nprint(report(students))',
+   hints:['def report(students): set best_name, best_score','for s in students: if s["score"] > best_score: update','return best_name'],
+   checks:[{p:/def\s+report\s*\(/,m:'Define report'},{p:/for\s+\w+\s+in/,m:'Loop through students'},{p:/\[\s*['"]score['"]\s*\]/,m:'Access "score" key'},{p:/return/,m:'Return best name'},{p:/report\s*\(\s*students\s*\)/,m:'Call report(students)'}],xp:300}
+];
+
+// ================================
+let S={screen:'title',char:null,unlocked:['pixel','nova','blaze'],ar:1,arXp:0,
+  elMastery:{pyro:0,hydro:0,electro:0,dendro:0,cryo:0,geo:0,anemo:0},
+  done:{},stars:0,mission:null,dlg:[],dlgIdx:0,code:'',hintsUsed:0,attempts:0,shownHints:[],feedback:null,
+  expanded:{},arrPool:[],arrPlaced:[],choiceSelected:null,choiceLocked:false,blankVals:{},pendingUnlock:null};
+
+const arForXp=x=>Math.floor(x/250)+1,xpInAr=x=>x%250,msFor=r=>MS.filter(m=>m.r===r);
+function shuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
+function mAvail(m){const rg=REGIONS.find(r=>r.id===m.r);if(S.ar<rg.ar)return false;const rm=msFor(m.r);const i=rm.indexOf(m);return i===0||!!S.done[rm[i-1].id]}
+function rProg(r){const ms=msFor(r);return{done:ms.filter(m=>S.done[m.id]).length,total:ms.length}}
+function calcStars(){if(S.attempts<=1&&S.hintsUsed===0)return 3;if(S.attempts<=2&&S.hintsUsed<=1)return 2;return 1}
+function validate(c,m){const f=[];for(const k of m.checks){if(!new RegExp(k.p.source,(k.p.flags||'')+'ms').test(c))f.push(k.m)}return{ok:!f.length,fails:f}}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function mkStars(n){return'★'.repeat(n)}
+function checkUnlocks(){const u=CHARS.find(c=>c.unlock>0&&c.unlock<=S.ar&&!S.unlocked.includes(c.id));if(u){S.unlocked.push(u.id);S.pendingUnlock=u;return true}return false}
+function starsBg(n){return`<div class="stars-bg">${Array.from({length:n},()=>{const x=Math.random()*100,y=Math.random()*100,sz=Math.random()*2+.5;return`<div class="star" style="left:${x}%;top:${y}%;width:${sz}px;height:${sz}px;--d:${Math.random()*4+2}s;--dl:${Math.random()*3}s"></div>`}).join('')}</div>`}
+
+function render(){const a=document.getElementById('app');const fn={title:rTitle,characters:rChars,map:rMap,dialogue:rDlg,challenge:rCh,result:rResult,unlock:rUnlock,profile:rProf,victory:rVict};a.innerHTML=(fn[S.screen]||rTitle)();bindEv()}
+
+function rTitle(){return`<div class="screen title-screen">${starsBg(50)}<div style="position:relative;z-index:1;display:flex;flex-direction:column;align-items:center"><div class="title-icon">🐍</div><div class="title-logo">PyQuest</div><div class="title-sub">Learn Python Through Adventure</div><p style="max-width:340px;margin-bottom:36px;color:#8888aa;font-size:16px;line-height:1.6">Explore magical regions, collect heroes, master the elements of Python.</p><button class="btn btn-gold" onclick="go('characters')" style="font-size:20px;padding:18px 48px">⚔️ Begin Quest</button><p style="margin-top:20px;font-size:13px;color:#444">40 missions · 7 elements · 8 heroes</p></div></div>`}
+
+function rChars(){return`<div class="screen char-screen">${starsBg(30)}<div style="position:relative;z-index:1"><div style="text-align:center;margin-bottom:20px"><div style="font-size:28px;font-weight:900;color:#ffd700">Choose Your Hero</div><div style="font-size:14px;color:#666;margin-top:4px">Each hero has an elemental specialty</div></div>${CHARS.map(c=>{const lk=!S.unlocked.includes(c.id),sel=S.char?.id===c.id,elc=EL[c.el];return`<div class="char-card glass ${sel?'selected':''} ${lk?'locked':''}" onclick="${lk?'':`pickChar('${c.id}')`}" ${sel?'style="border-color:rgba(255,215,0,.5)"':''}><div class="char-avatar" style="background:${elc.c}18;border-color:${elc.c}40">${lk?'🔒':c.emoji}</div><div style="flex:1"><div class="char-rarity">${mkStars(c.rarity)}</div><div class="char-name">${lk?'???':c.name}</div><div class="char-desc">${lk?`Unlocks at AR ${c.unlock}`:c.desc}</div>${!lk?`<div class="char-spec" style="color:${elc.c}">${elc.e} ${c.spec}</div>`:''}</div></div>`}).join('')}<button class="btn btn-gold btn-full ${!S.char?'btn-disabled':''}" style="margin-top:20px" onclick="confirmChar()">Enter PyQuest →</button></div></div>`}
+
+function rTB(){if(!S.char)return'';return`<div class="top-bar glass"><span class="tb-char">${S.char.emoji}</span><div class="tb-info"><div class="tb-name">${S.char.name}</div><div class="tb-ar">AR ${S.ar}</div></div><div class="xp-wrap"><div class="xp-lbl">${xpInAr(S.arXp)}/250</div><div class="xp-bar"><div class="xp-fill" style="width:${xpInAr(S.arXp)/250*100}%"></div></div></div><div class="tb-stars">⭐${S.stars}</div><button class="btn-back" onclick="go('profile')" style="padding:6px 12px;font-size:13px">👤</button></div>`}
+
+function rMap(){const t=Object.keys(S.done).length,p=Math.round(t/MS.length*100);let nd='';REGIONS.forEach((r,i)=>{const ul=S.ar>=r.ar,pr=rProg(r.id),cm=pr.done===pr.total,ex=S.expanded[r.id],elc=r.el?EL[r.el]:null,gc=elc?elc.c:'#ffd700';let ml='';if(ex&&ul){ml='<div class="m-list">'+msFor(r.id).map(m=>{const d=S.done[m.id],av=mAvail(m),lk=!av&&!d;return`<div class="m-item ${d?'m-done':''} ${lk?'m-locked':''}" ${!lk?`onclick="event.stopPropagation();launchM('${m.id}')"`:''}><span class="m-icon">${d?'✅':lk?'🔒':'📋'}</span><span class="m-title">${m.title}</span><span class="m-badge badge-${m.type}">${m.type}</span>${d?`<span class="m-stars">${'⭐'.repeat(d.stars)}</span>`:''}</div>`}).join('')+'</div>'}
+if(i>0)nd+=`<div class="map-conn"></div>`;nd+=`<div class="map-node" onclick="${ul?`toggleR('${r.id}')`:''}" style="--gc:${gc}40"><div class="map-orb ${!ul?'locked':cm?'done':'available'}" style="background:${ul?gc+'20':'#2a2a4a'};--gc:${gc}60">${cm?'✅':r.emoji}</div><div class="map-card glass ${!ul?'locked':''}"><div class="map-rname">${r.name}${!ul?' 🔒':''}${elc?`<span class="map-el" style="background:${gc}15;color:${gc}">${elc.e} ${elc.n}</span>`:''}</div><div class="map-rdesc">${r.desc}</div><div class="map-rprog">${ul?`${pr.done}/${pr.total} ${ex?'▲':'▼'}`:`AR ${r.ar}`}</div>${ml}</div></div>`});
+return`<div class="screen map-screen">${starsBg(25)}<div style="position:relative;z-index:1">${rTB()}<div class="map-header"><div class="map-title">🗺️ World Map</div><div class="map-pct">${p}%</div></div><div class="map-list">${nd}</div></div></div>`}
+
+function rDlg(){const l=S.dlg[S.dlgIdx],ch=l.c?CHARS.find(x=>x.id===l.c):null,elc=ch?EL[ch.el]:null,gc=elc?elc.c:'#a29bfe';return`<div class="screen dlg-screen" onclick="advDlg()" style="--gc:${gc}">${starsBg(20)}<div class="dlg-scene" style="position:relative;z-index:1"><div class="dlg-portrait" style="--gc:${gc}60">${ch?ch.emoji:'📖'}</div></div><div class="dlg-box glass" style="position:relative;z-index:1"><div class="dlg-name" style="color:${gc}">${ch?ch.name:'Narrator'}</div><div class="dlg-text">${l.t}</div></div><div class="dlg-tap" style="position:relative;z-index:1">Tap to continue ▶</div><div class="dlg-dots" style="position:relative;z-index:1">${S.dlg.map((_,i)=>`<div class="dlg-dot ${i<=S.dlgIdx?'active':''}"></div>`).join('')}</div></div>`}
+
+function rCh(){const m=S.mission,fn={choose:rChoose,arrange:rArrange,complete:rComplete,write:rWrite};return`<div class="screen ch-screen"><button class="btn-back" onclick="goMap()">← Map</button><div class="ch-header glass"><div class="ch-concept">${m.el?EL[m.el].e+' ':''}${m.concept}</div><div class="ch-title">${m.title}</div></div>${m.task?`<div class="ch-task glass-light">${m.task}</div>`:''}${(fn[m.type]||rWrite)()}</div>`}
+
+function rChoose(){const m=S.mission,lt=['A','B','C','D'];return`<div class="ch-question glass" style="margin:0 12px 16px;padding:20px">${esc(m.q)}</div><div class="ch-opts">${m.opts.map((o,i)=>{let cl='glass-light';if(S.choiceLocked){if(o.ok)cl+=' correct';else if(S.choiceSelected===i)cl+=' wrong'}return`<div class="ch-opt ${cl}" onclick="${S.choiceLocked?'':`pickChoice(${i})`}"><div class="ch-opt-letter">${lt[i]}</div><div style="flex:1;color:#ddd">${o.t}</div>${S.choiceLocked&&o.ok?'<span style="font-size:20px">✅</span>':''}</div>`}).join('')}</div>${S.choiceLocked?`<div class="ch-explain glass-light" style="margin:16px 12px">${m.opts[S.choiceSelected]?.ok?'✅ ':'💡 '}${m.explain}</div>${m.opts[S.choiceSelected]?.ok?`<button class="btn btn-gold btn-full" style="margin:12px;width:calc(100% - 24px)" onclick="completeMission()">Continue →</button>`:`<button class="btn btn-primary btn-full" style="margin:12px;width:calc(100% - 24px)" onclick="retryChoice()">Try Again</button>`}`:''}`}
+
+function rArrange(){const m=S.mission,pl=S.arrPlaced.map((l,i)=>`<div class="arr-slot filled" onclick="unplace(${i})"><div class="arr-slot-num">${i+1}</div><code>${esc(l.text)}</code></div>`).join(''),emp=Array.from({length:m.lines.length-S.arrPlaced.length},(_,i)=>`<div class="arr-empty">Line ${S.arrPlaced.length+i+1}</div>`).join(''),pool=S.arrPool.map(l=>`<button class="arr-line" onclick="place(${l.id})"><code>${esc(l.text)}</code></button>`).join(''),all=!S.arrPool.length;let fb='';if(S.feedback)fb=S.feedback.ok?`<div style="padding:16px;text-align:center;color:#55efc4;font-size:18px;font-weight:700">✅ Perfect!</div><button class="btn btn-gold btn-full" style="margin:0 12px;width:calc(100% - 24px)" onclick="completeMission()">Continue →</button>`:`<div style="padding:16px;text-align:center;color:#ff7675;font-size:16px;animation:shake .4s">❌ Not quite! Tap to rearrange.</div>`;
+return`<div class="arr-section"><div class="arr-label">Your Order (tap to remove)</div><div class="arr-placed">${pl}${emp}</div></div><div class="arr-section"><div class="arr-label">Available (tap to place)</div><div class="arr-pool">${pool||'<div style="text-align:center;color:#555;padding:12px">All placed!</div>'}</div></div>${all&&!S.feedback?`<button class="btn btn-gold btn-full" style="margin:0 12px;width:calc(100% - 24px)" onclick="checkArr()">Check ✓</button>`:''}${fb}`}
+
+function rComplete(){const m=S.mission;let h=esc(m.code);m.blanks.forEach(b=>{const v=S.blankVals[b.id]||'',cl=S.feedback?(b.check.test(v)?'correct':'wrong'):'';h=h.replace('⬜',`<input class="cmp-blank ${cl}" data-bid="${b.id}" value="${esc(v)}" placeholder="${b.ph}" style="width:${Math.max(80,b.ph.length*9)}px">`)});let fb='';if(S.feedback)fb=S.feedback.ok?`<div style="padding:16px;text-align:center;color:#55efc4;font-size:18px;font-weight:700">✅ Correct!</div><button class="btn btn-gold btn-full" style="margin:0 12px;width:calc(100% - 24px)" onclick="completeMission()">Continue →</button>`:`<div style="padding:12px;margin:0 12px">${S.feedback.fails.map(f=>`<div style="color:#ff7675;font-size:15px;margin-bottom:4px">💡 ${f}</div>`).join('')}</div>`;
+return`<div class="cmp-code">${h}</div>${!S.feedback||!S.feedback.ok?`<button class="btn btn-gold btn-full" style="margin:0 12px;width:calc(100% - 24px)" onclick="checkCmp()">Check ✓</button>`:''}${fb}`}
+
+function rWrite(){const m=S.mission,ch=S.shownHints.length<(m.hints||[]).length;return`<div class="editor-wrap"><div class="editor-bar"><span class="editor-file">solution.py</span><span class="editor-lang">Python 3</span></div><textarea class="code-editor" id="codeEd" placeholder="Type your Python code..." spellcheck="false">${esc(S.code)}</textarea></div><div class="actions-row"><button class="btn btn-gold" onclick="submitCode()">▶ Run</button>${m.hints?`<button class="btn btn-sm btn-ghost ${!ch?'btn-disabled':''}" onclick="showHint()">💡 ${S.shownHints.length}/${m.hints.length}</button>`:''}<button class="btn btn-sm btn-ghost" onclick="resetCode()">↺</button></div><div class="kbd-hint"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> run · <kbd>Tab</kbd> indent</div>${S.shownHints.map((h,i)=>`<div class="hint-box"><strong>Hint ${i+1}:</strong> ${h}</div>`).join('')}${S.feedback?S.feedback.ok?`<div class="output-panel glass"><div class="out-label">Result</div><div class="out-msg out-pass">✅ All checks passed!</div></div>`:`<div class="output-panel glass"><div class="out-label">Result</div>${S.feedback.fails.map(f=>`<div class="out-msg out-fail">❌ ${f}</div>`).join('')}</div>`:''}`}
+
+function rResult(){const m=S.mission,st=m.type==='learn'||m.type==='choose'?3:calcStars(),ms=['','Keep going!','Great work!','Perfect! 🌟'];return`<div class="screen result-screen success">${starsBg(30)}<div style="position:relative;z-index:1;display:flex;flex-direction:column;align-items:center"><div class="result-icon">🎉</div><div style="font-size:26px;font-weight:900;color:#fff;margin:8px 0">Mission Complete!</div><div style="font-size:18px;color:#88aabb">${m.title}</div><div class="result-stars">${'⭐'.repeat(st)+'☆'.repeat(3-st)}</div><div class="result-xp">+${m.xp} XP</div><div class="result-msg">${ms[st]}</div><button class="btn btn-gold" onclick="afterResult()" style="font-size:20px;padding:16px 48px">Continue →</button></div></div>`}
+
+function rUnlock(){const c=S.pendingUnlock,elc=EL[c.el];return`<div class="screen unlock-screen" onclick="finishUnlock()">${starsBg(40)}<div style="position:relative;z-index:1;display:flex;flex-direction:column;align-items:center"><div style="font-size:14px;color:#888;text-transform:uppercase;letter-spacing:3px;margin-bottom:20px;animation:slideUp .4s">New Hero Obtained</div><div class="unlock-flash" style="--gc:${elc.c}80">${c.emoji}</div><div class="unlock-rarity">${mkStars(c.rarity)}</div><div class="unlock-name">${c.name}</div><div class="unlock-label">${elc.e} ${c.spec}</div><div style="margin-top:24px;font-size:14px;color:#666;animation:slideUp .5s ease .5s both">Tap to continue</div></div></div>`}
+
+function rProf(){return`<div class="screen profile-screen"><button class="btn-back" onclick="go('map')">← Map</button><div style="text-align:center;margin-bottom:24px"><div style="font-size:60px;margin-bottom:8px">${S.char?.emoji||'🐍'}</div><div style="font-size:24px;font-weight:900">${S.char?.name||'Adventurer'}</div></div><div style="margin-bottom:20px"><div class="prof-label">Adventure Rank</div><div class="prof-ar">${S.ar}</div><div class="xp-bar" style="height:14px;margin:0 40px"><div class="xp-fill" style="width:${xpInAr(S.arXp)/250*100}%"></div></div><div style="text-align:center;font-size:13px;color:#666;margin-top:6px">${xpInAr(S.arXp)}/250</div></div><div style="margin-bottom:20px"><div class="prof-label">Elements</div><div class="el-grid">${Object.entries(EL).map(([k,v])=>`<div class="el-chip glass-light" style="color:${v.c}">${v.e} ${v.n} ×${S.elMastery[k]||0}</div>`).join('')}</div></div><div style="margin-bottom:20px"><div class="prof-label">Heroes (${S.unlocked.length}/${CHARS.length})</div>${CHARS.map(c=>{const u=S.unlocked.includes(c.id);return`<div class="char-mini glass-light" style="opacity:${u?1:.35}"><div class="char-mini-emoji">${u?c.emoji:'🔒'}</div><div><div class="char-mini-name">${u?c.name:'???'}</div><div class="char-mini-rarity">${mkStars(c.rarity)}</div></div></div>`}).join('')}</div><div><div class="prof-label">Progress</div><div class="glass-light" style="padding:16px;text-align:center"><div style="font-size:32px;font-weight:900;color:#ffd700">${Object.keys(S.done).length}/${MS.length}</div><div style="font-size:14px;color:#888">Missions</div><div style="font-size:20px;margin-top:8px">⭐${S.stars}/${MS.length*3}</div></div></div></div>`}
+
+function rVict(){return`<div class="screen victory-screen">${starsBg(60)}<div style="position:relative;z-index:1;display:flex;flex-direction:column;align-items:center"><div style="font-size:80px;animation:popIn .5s">👑</div><div class="title-logo" style="margin-top:12px">Victory!</div><p style="font-size:17px;max-width:360px;margin:16px 0 24px;color:#c0a870;line-height:1.7">You've conquered every region and mastered Python!</p><div style="font-size:24px;font-weight:800;color:#ffd700;margin-bottom:28px">⭐${S.stars}/${MS.length*3}</div><button class="btn btn-gold" onclick="S.screen='map';render()">🗺️ Map</button></div></div>`}
+
+// ACTIONS
+function go(s){S.screen=s;render()}
+function pickChar(id){S.char=CHARS.find(c=>c.id===id);render()}
+function confirmChar(){if(S.char)go('map')}
+function toggleR(id){S.expanded[id]=!S.expanded[id];render()}
+function launchM(id){const m=MS.find(x=>x.id===id);if(!m||!mAvail(m))return;S.mission=m;S.dlg=m.dlg||[];S.dlgIdx=0;S.code=m.starter||'';S.hintsUsed=0;S.attempts=0;S.shownHints=[];S.feedback=null;S.choiceSelected=null;S.choiceLocked=false;S.blankVals={};if(m.type==='arrange'){S.arrPool=shuffle(m.lines.map(l=>({...l})));S.arrPlaced=[]}S.dlg.length?go('dialogue'):go('challenge')}
+function advDlg(){S.dlgIdx++;if(S.dlgIdx>=S.dlg.length){S.mission.type==='learn'?completeMission():(S.screen='challenge',render())}else render()}
+function goMap(){S.mission=null;S.feedback=null;go('map')}
+function pickChoice(i){if(S.choiceLocked)return;S.choiceSelected=i;S.choiceLocked=true;S.attempts++;render()}
+function retryChoice(){S.choiceLocked=false;S.choiceSelected=null;render()}
+function place(lid){const i=S.arrPool.findIndex(l=>l.id===lid);if(i<0)return;S.arrPlaced.push(S.arrPool.splice(i,1)[0]);S.feedback=null;render()}
+function unplace(i){S.arrPool.push(S.arrPlaced.splice(i,1)[0]);S.feedback=null;render()}
+function checkArr(){S.attempts++;S.feedback={ok:S.arrPlaced.every((l,i)=>l.order===i)};render()}
+function checkCmp(){document.querySelectorAll('.cmp-blank').forEach(el=>{S.blankVals[parseInt(el.dataset.bid)]=el.value});S.attempts++;const f=[];S.mission.blanks.forEach(b=>{if(!b.check.test(S.blankVals[b.id]||''))f.push(b.hint)});S.feedback={ok:!f.length,fails:f};render()}
+function submitCode(){const ed=document.getElementById('codeEd');if(ed)S.code=ed.value;S.attempts++;const r=validate(S.code,S.mission);S.feedback=r;if(r.ok)setTimeout(()=>completeMission(),500);render()}
+function showHint(){const m=S.mission;if(S.shownHints.length<(m.hints||[]).length){S.shownHints.push(m.hints[S.shownHints.length]);S.hintsUsed++;render()}}
+function resetCode(){S.code=S.mission.starter||'';S.feedback=null;render();setTimeout(()=>{const e=document.getElementById('codeEd');if(e)e.focus()},50)}
+function completeMission(){const m=S.mission,st=m.type==='learn'?3:m.type==='choose'?(m.opts[S.choiceSelected]?.ok&&S.attempts<=1?3:S.attempts<=2?2:1):calcStars();const prev=S.done[m.id];if(!prev||prev.stars<st){if(prev)S.stars-=prev.stars;S.done[m.id]={stars:st};S.stars+=st}S.arXp+=m.xp;S.ar=arForXp(S.arXp);if(m.el)S.elMastery[m.el]=(S.elMastery[m.el]||0)+1;go('result')}
+function afterResult(){S.feedback=null;if(checkUnlocks()){go('unlock');return}if(Object.keys(S.done).length===MS.length){go('victory');return}S.mission=null;go('map')}
+function finishUnlock(){S.pendingUnlock=null;if(Object.keys(S.done).length===MS.length){go('victory');return}S.mission=null;go('map')}
+function bindEv(){const ed=document.getElementById('codeEd');if(ed){ed.addEventListener('input',e=>{S.code=e.target.value});ed.addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();const s=ed.selectionStart,n=ed.selectionEnd;ed.value=ed.value.substring(0,s)+'    '+ed.value.substring(n);ed.selectionStart=ed.selectionEnd=s+4;S.code=ed.value}if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();submitCode()}})}document.querySelectorAll('.cmp-blank').forEach(el=>{el.addEventListener('input',e=>{S.blankVals[parseInt(e.target.dataset.bid)]=e.target.value})})}
+render();
+</script>
+</body>
+</html>
